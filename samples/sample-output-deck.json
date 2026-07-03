@@ -1,0 +1,19 @@
+{
+  "presentationId": "1oN2iXUfK9DEvKVDzAX6zTaWtnqMLbIhfM8orQ2dHl0E",
+  "title": "Fulcrum AI - BrightLane Retail (copia)",
+  "mimeType": "application/vnd.google-apps.presentation",
+  "slidesData": {
+    "company": "BrightLane Retail",
+    "meeting_date": "15 enero 2025",
+    "duration_minutes": "30",
+    "participants": "Carlos Mendoza (Director Comercial), Ana Lopez (VP Supply Chain)",
+    "summary": "BrightLane Retail, cadena de tiendas fisicas con ingresos anuales de $50M, busca centralizar su gestion de proveedores para mejorar rentabilidad y eficiencia operativa. Actualmente gestionan sus 50+ proveedores con hojas de calculo descentralizadas. Fulcrum AI propone un piloto de 30 dias con 10 proveedores clave en la categoria electronica.",
+    "objectives": "1. Objetivo 1: Centralizar proveedores electronicos - Prioridad: Alta\n2. Objetivo 2: Reducir stockouts 30% - Prioridad: Media\n3. Objetivo 3: Dashboard en 60 dias - Prioridad: Media",
+    "actionItems": "1. Enviar NDA actualizado a BrightLane - Propietario: Fulcrum AI (Data Privacy) - Fecha: 20 enero 2025 - Prioridad: Alta - Estado: Pendiente\n2. Compartir caso de exito similar - Propietario: Fulcrum AI (Ventas) - Fecha: 17 enero 2025 - Prioridad: Media - Estado: Pendiente\n3. Calendarizar demo tecnica - Propietario: Fulcrum AI (Solutions) - Fecha: 22 enero 2025 - Prioridad: Alta - Estado: Pendiente",
+    "risks": "1. Riesgo 1: Retraso en firma de NDA - Severidad: Alta - Mitigacion: Enviar NDA con 5 dias de buffer\n2. Riesgo 2: Falta de recursos tecnicos en BrightLane - Severidad: Media - Mitigacion: Ofrecer soporte dedicado durante piloto",
+    "metrics": "1. KPI: Cobertura de proveedores - Valor: 0% - Target: 20% (Q1) - Estado: on_track\n2. KPI: Reduccion de stockouts - Valor: N/A - Target: 30% - Estado: pending\n3. KPI: ROI de piloto - Valor: N/A - Target: >$100K - Estado: pending",
+    "impact": "El proyecto busca transformar la gestion de proveedores de BrightLane Retail de un proceso manual y descentralizado a uno automatizado y centralizado, generando ahorros operativos significativos y mejorando la experiencia del cliente final con mejor disponibilidad de producto.",
+    "hoursSaved": 10,
+    "nextSteps": "1. Firma de NDA (20 enero) - Propietario: Fulcrum AI\n2. Demo tecnica (22 enero) - Propietario: Fulcrum AI\n3. Preparacion de datos (27 enero - 7 febrero) - Propietario: BrightLane"
+  }
+}

@@ -1,0 +1,12 @@
+# Archivos locales / de entorno
+*.local.json
+.env
+.env.*
+node_modules/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# n8n (opcional — logs locales si los hubiera)
+n8n-*.log

@@ -1,0 +1,330 @@
+{
+  "name": "Fulcrum POC",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        1616,
+        0
+      ],
+      "id": "413c2104-24a4-4b0e-90de-ad92d87e2e5b",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "jsCode": "const transcript = `Synthetic Transcript - Retail AI Automation Discovery Call\n\nCompany: BrightLane Retail\nIndustry: Multi-location specialty retail\nMeeting Length: ~20 minutes\nParticipants: Sarah Kim (CEO), Marcus Lee (Director of Ops), Tina Patel (Ecommerce Manager), Alex Rivera (AI Consultant)\n\nAlex: My goal is to understand the biggest operational pain points.\nSarah: We are a growing retail company with 14 stores, an ecommerce site, and a small corporate team.\nSarah: Our biggest issues are internal reporting, inventory coordination, and customer service follow-up.\nMarcus: Every Monday I spend 3-4 hours assembling a report for leadership from POS data, Shopify, and store manager notes.\nTina: Customer support gets 1,500 to 2,000 messages per month across email, chat, and social DMs.\nMarcus: We use Shopify, Lightspeed POS, Gorgias for support, Slack, Google Workspace.\nSarah: Budget is important. We have no internal engineers, just one ops analyst.\nMarcus: Weekly reporting automation would be the biggest win.\nSarah: I want prioritization, not just compression. Flag what matters.\nMarcus: I spend 15-20 hours/month on reporting. District managers spend 8-10 more.\nTina: 60-80 hours/month on support handling.\nSarah: Holiday planning in 3 months. Need reporting automation before Q4.\nSarah: Software budget under $1,500/month.\nSarah: Human approval mandatory before sending anything out.\nSarah: Action recommendations should be business-oriented and specific.`;\n\nreturn [{ json: { transcript } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1824,
+        0
+      ],
+      "id": "bbf70936-3fc8-40cd-83e6-211e4e1fbb76",
+      "name": "Input Transcript"
+    },
+    {
+      "parameters": {
+        "jsCode": "const transcript = $json.transcript;\n\nconst body = {\n  model: \"gpt-4o-mini\",\n  temperature: 0.2,\n  max_tokens: 4000,\n  messages: [\n    {\n      role: \"system\",\n      content: \"Analyze the transcript. Return JSON with: meeting_info (company,industry,participants[],duration_minutes), executive_summary(string ES), top_objectives([{objective,priority,stakeholder}]), action_items([{action,owner,timeline}]), risks_and_red_flags([{risk,severity}]), key_metrics_mentioned([{metric,value}]), business_impact_estimate({summary,estimated_hours_saved_monthly}), recommended_next_steps([string]). ONLY valid JSON.\"\n    },\n    {\n      role: \"user\",\n      content: transcript\n    }\n  ]\n};\n\nreturn [{ json: { openAiBody: JSON.stringify(body) } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2032,
+        0
+      ],
+      "id": "0d57f86e-74d8-4b17-be9d-0b36c5bf794b",
+      "name": "Build Body"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_OPENAI_API_KEY"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.openAiBody }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        2240,
+        0
+      ],
+      "id": "d8f62c6b-ee3a-4944-8e59-2d4b4f2e7824",
+      "name": "Call OpenAI",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "jsCode": "let input;\n\nif ($json.structured_output) {\n  input = $json.structured_output;\n} else if ($json.choices && $json.choices[0]) {\n  const raw = $json.choices[0].message.content;\n  try {\n    input = JSON.parse(raw);\n  } catch (e) {\n    input = {};\n  }\n} else {\n  input = {};\n}\n\nconst defaults = {\n  meeting_info: { company: \"N/A\", industry: \"N/A\", participants: [], duration_minutes: 0 },\n  executive_summary: \"No se pudo generar resumen.\",\n  top_objectives: [],\n  action_items: [],\n  risks_and_red_flags: [],\n  key_metrics_mentioned: [],\n  business_impact_estimate: { summary: \"Sin datos\", estimated_hours_saved_monthly: 0 },\n  recommended_next_steps: []\n};\n\nconst validated = {};\nconst errors = [];\nconst warnings = [];\n\nfor (const [key, def] of Object.entries(defaults)) {\n  const val = input[key];\n  if (val === undefined || val === null || (Array.isArray(def) && !Array.isArray(val))) {\n    validated[key] = def;\n    warnings.push(`Campo '${key}' ausente — se aplicó valor por defecto`);\n  } else {\n    validated[key] = val;\n  }\n}\n\nvalidated.validation = {\n  status: warnings.length === 0 ? \"ok\" : \"ok_with_defaults\",\n  timestamp: new Date().toISOString(),\n  errors,\n  warnings\n};\n\nreturn [{ json: validated }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2448,
+        0
+      ],
+      "id": "531dad3e-cd7f-48b6-bbd4-bf3f651455e8",
+      "name": "Validate Output"
+    },
+    {
+      "parameters": {
+        "resume": "webhook",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2880,
+        0
+      ],
+      "id": "c6187983-c92f-4a9e-beb2-643dcad8ba6e",
+      "name": "Human Approval"
+    },
+    {
+      "parameters": {
+        "jsCode": "const validated = $json;\n\nreturn [{\n  json: {\n    ...validated,\n    approval: {\n      resumeUrl: $execution.resumeUrl,\n      message: \"Revisa el contenido y aprueba o rechaza para continuar\"\n    }\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2656,
+        0
+      ],
+      "id": "69396adc-d37b-4667-806d-2a56be3d9c4f",
+      "name": "Prepare Approval"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $node[\"Prepare Approval\"].json || {};\nconst meetingInfo = data.meeting_info || {};\nconst objectives = data.top_objectives || [];\nconst actionItems = data.action_items || [];\nconst risks = data.risks_and_red_flags || [];\nconst metrics = data.key_metrics_mentioned || [];\nconst impact = data.business_impact_estimate || {};\n\nreturn [{\n  json: {\n    ...data,\n    slidesData: {\n      company: meetingInfo.company || \"N/A\",\n      meeting_date: new Date().toLocaleDateString(\"es-CO\"),\n      duration_minutes: String(meetingInfo.duration_minutes || \"\"),\n      participants: (meetingInfo.participants || []).join(\", \"),\n      summary: data.executive_summary || \"Sin resumen\",\n      objectives: objectives.map((o, i) => `${i+1}. ${o.objective} (${o.priority}) - ${o.stakeholder}`).join(\"\\n\"),\n      actionItems: actionItems.map((a, i) => `${i+1}. ${a.action} → ${a.owner} (${a.timeline})`).join(\"\\n\"),\n      risks: risks.map((r, i) => `${i+1}. ${r.risk} [${r.severity}]`).join(\"\\n\"),\n      metrics: metrics.map((m, i) => `${i+1}. ${m.metric}: ${m.value}`).join(\"\\n\"),\n      impact: impact.summary || \"Sin datos\",\n      hoursSaved: String(impact.estimated_hours_saved_monthly || \"\"),\n      nextSteps: (data.recommended_next_steps || []).map((s, i) => `${i+1}. ${s}`).join(\"\\n\")\n    }\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3088,
+        0
+      ],
+      "id": "350554c6-8500-440e-aa39-142e7b9005c0",
+      "name": "Build Slides Payload"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://www.googleapis.com/drive/v3/files/1cngkMhLEul-2-Mx5PKo4odbRW6-z-wMFipzV0zWNRas/copy",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"name\": \"BrightLane - {{ $json.slidesData.company }}\" }",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        3312,
+        0
+      ],
+      "id": "aafb9156-7b1a-48fe-874b-3d384d11ac7a",
+      "name": "Copy Template",
+      "retryOnFail": true,
+      "credentials": {
+        "googleOAuth2Api": {
+          "name": "Google account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const copyResult = $json;\nconst presentationId = copyResult.id || copyResult.presentationId;\n\nif (!presentationId) {\n  throw new Error(\"No presentation ID found\");\n}\n\nconst slidesData = $node[\"Build Slides Payload\"].json.slidesData || {};\n\nconst requests = [\n  { replaceAllText: { containsText: { text: \"{{COMPANY}}\", matchCase: true }, replaceText: slidesData.company || \"N/A\" } },\n  { replaceAllText: { containsText: { text: \"{{meeting_date}}\", matchCase: true }, replaceText: slidesData.meeting_date || \"N/A\" } },\n  { replaceAllText: { containsText: { text: \"{{duration_minutes}}\", matchCase: true }, replaceText: slidesData.duration_minutes || \"N/A\" } },\n  { replaceAllText: { containsText: { text: \"{{participants}}\", matchCase: true }, replaceText: slidesData.participants || \"N/A\" } },\n  { replaceAllText: { containsText: { text: \"{{summary}}\", matchCase: true }, replaceText: slidesData.summary || \"N/A\" } },\n  { replaceAllText: { containsText: { text: \"{{objectives}}\", matchCase: true }, replaceText: slidesData.objectives || \"N/A\" } },\n  { replaceAllText: { containsText: { text: \"{{actionItems}}\", matchCase: true }, replaceText: slidesData.actionItems || \"N/A\" } },\n  { replaceAllText: { containsText: { text: \"{{risks}}\", matchCase: true }, replaceText: slidesData.risks || \"N/A\" } },\n  { replaceAllText: { containsText: { text: \"{{metrics}}\", matchCase: true }, replaceText: slidesData.metrics || \"N/A\" } },\n  { replaceAllText: { containsText: { text: \"{{impact}}\", matchCase: true }, replaceText: slidesData.impact || \"N/A\" } },\n  { replaceAllText: { containsText: { text: \"{{hoursSaved}}\", matchCase: true }, replaceText: slidesData.hoursSaved || \"N/A\" } },\n  { replaceAllText: { containsText: { text: \"{{nextSteps}}\", matchCase: true }, replaceText: slidesData.nextSteps || \"N/A\" } }\n];\n\nreturn [{\n  json: {\n    presentationId,\n    fullBody: JSON.stringify({ requests })\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3504,
+        0
+      ],
+      "id": "83a73b0f-f7d7-4809-8469-d3419fe81cc7",
+      "name": "Build Slides Update"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://slides.googleapis.com/v1/presentations/{{ $json.presentationId }}:batchUpdate",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleOAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.fullBody }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        3696,
+        0
+      ],
+      "id": "f451a098-ea49-4086-a5d3-8bd71a42fe1b",
+      "name": "Apply Slides Update",
+      "retryOnFail": true,
+      "credentials": {
+        "googleOAuth2Api": {
+          "name": "Google account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Input Transcript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Input Transcript": {
+      "main": [
+        [
+          {
+            "node": "Build Body",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Body": {
+      "main": [
+        [
+          {
+            "node": "Call OpenAI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call OpenAI": {
+      "main": [
+        [
+          {
+            "node": "Validate Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Output": {
+      "main": [
+        [
+          {
+            "node": "Prepare Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Human Approval": {
+      "main": [
+        [
+          {
+            "node": "Build Slides Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Approval": {
+      "main": [
+        [
+          {
+            "node": "Human Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Slides Payload": {
+      "main": [
+        [
+          {
+            "node": "Copy Template",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Copy Template": {
+      "main": [
+        [
+          {
+            "node": "Build Slides Update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Slides Update": {
+      "main": [
+        [
+          {
+            "node": "Apply Slides Update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apply Slides Update": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "4bb2fb7a-c4bb-4cc2-9cef-9fe10f36af45",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": ""
+  },
+  "nodeGroups": [],
+  "tags": []
+}
